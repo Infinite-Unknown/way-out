@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+# internal notes
+BRIEF.md
+BUILD_LOG.md
+COMPETITORS.md
+SUBMISSION.md
+SUBMIT_CHECKLIST.md
+POLISH.md
+PROJECT_STORY.md
+PITCH_NOTES.md
+PRODUCT.md
+DESIGN.md
+assets/MUSIC_LICENSE.md
+recording/
