@@ -1,0 +1,15 @@
+[
+  {"id": "hook", "text": "This school hall takes two minutes forty-four to empty. Unlock one side door, and it takes one forty-five."},
+  {"id": "problem", "text": "Schools and community halls fill rooms with people every week. Very few know how fast those rooms empty, or where people will get stuck. A fire engineer costs money they do not have."},
+  {"id": "intro", "text": "Way Out is a fire-drill simulator for any hall, right in the browser. This is a school assembly hall: three hundred and six students in rows of chairs, a stage, and three exits."},
+  {"id": "locked", "text": "Exit C, the side door, is locked. Side doors often are."},
+  {"id": "run", "text": "Press run. Every dot is a person, walking to the nearest open exit at their own pace. Amber and red show where people are packed too tight."},
+  {"id": "result", "text": "Two minutes forty-four. The worst crush is in the centre aisle, where both blocks of chairs pour into one route to the main doors."},
+  {"id": "change", "text": "So try a change. The plan is copied, and the original stays as it was. Double-click the side door to unlock it, then run both rooms, with the same people and the same random seed."},
+  {"id": "compare", "text": "With the side door open, the right-hand block leaves through it. The hall is empty in one forty-five. Fifty-nine seconds faster."},
+  {"id": "plan", "text": "Then turn it into a drill plan. Each colour is the part of the room that should use that exit, with arrows along the route."},
+  {"id": "print", "text": "It prints on one page, ready to pin up by the door."},
+  {"id": "draw", "text": "Any room works. Start blank, draw a wall, put a door in it, mark where people sit, and run."},
+  {"id": "method", "text": "The numbers are checked. In the model, a doorway passes about one point three people per second for every metre of width, the figure fire-safety design guides use. An automated test checks it on every door size."},
+  {"id": "close", "text": "Way Out is free, runs in any browser, and needs no account. It is a planning aid, not a certified fire-safety assessment. But it can show a school which door to unlock, before the day it matters."}
+]

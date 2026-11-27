@@ -7,15 +7,17 @@ import { buildGrid, cellIndexAt, EXIT, FREE, WALL, type Grid } from './grid';
 import { buildField, type Field } from './field';
 import { gauss, makeRng } from './rng';
 
-export const RADIUS = 0.2; // body radius (m): 0.4 m shoulder-ish disc
+export const RADIUS = 0.23; // body radius (m): 0.46 m, about adult shoulder width
 export const FREE_SPEED = 1.34; // Weidmann mean free walking speed (m/s)
 const SPEED_SD = 0.26;
 const SLOW_SPEED = 0.7;
 const TAU = 0.5; // s to reach preferred velocity
 const DENSITY_R = 1.0; // neighbour hash cell (m)
-export const HEADWAY = 0.8; // s, time gap kept to the person ahead
+/** model parameters (exported so tests can probe them) */
+export const params = { headway: 1.05, repel: 5 }; // s, time gap kept to the person ahead
 export const YIELD_FRONT = 0.2; // share of an overlap the person nearer the exit absorbs
-const MIN_SPEED = 0.05; // m/s, a jam still creeps
+const MIN_SPEED = 0.05;
+const REPEL_RANGE = 0.1; // m, how quickly the step-away urge fades // m/s, a jam still creeps
 export const BIN = 0.5; // m, density bins
 export const JAM_DENSITY = 4; // people/m2 counts as a jam
 const MAX_TIME = 900;
@@ -278,9 +280,18 @@ export class Sim {
     this.rebuildHash();
 
     // 1. preferred velocity. Speed follows the collision-free speed model: a person keeps a time
-    //    gap of HEADWAY seconds to whoever is directly ahead of them, so queues form naturally and
+    //    gap of params.headway seconds to whoever is directly ahead of them, so queues form naturally and
     //    door flow is limited by how close people can follow each other, not by an imposed rate.
     const D = 2 * RADIUS;
+    // walking distance left for everyone: only someone nearer the exit can hold you up,
+    // which stops two people at a merge from each waiting for the other forever
+    const g0 = this.grid;
+    const da = this.distNow;
+    for (let a = 0; a < n; a++) {
+      if (state[a] !== State.Active) continue;
+      const k = cellIndexAt(g0, x[a], y[a]);
+      da[a] = k >= 0 ? this.field.dist[k] : 1e9;
+    }
     for (let a = 0; a < n; a++) {
       if (state[a] !== State.Active) continue;
       let [ex, ey] = this.dirAt(x[a], y[a]);
@@ -289,9 +300,41 @@ export class Sim {
       const c = Math.cos(ang);
       const s = Math.sin(ang);
       [ex, ey] = [ex * c - ey * s, ex * s + ey * c];
-      let gap = Infinity;
       const hi = Math.floor(x[a] / DENSITY_R) + 1;
       const hj = Math.floor(y[a] / DENSITY_R) + 1;
+      // people step away from whoever is closest to them, so queues fan out instead of
+      // lining up in single file (direction part of the collision-free speed model)
+      if (params.repel > 0) {
+        let rx = 0;
+        let ry = 0;
+        for (let dj = -1; dj <= 1; dj++) {
+          const rj = hj + dj;
+          if (rj < 0 || rj >= this.hrows) continue;
+          for (let di = -1; di <= 1; di++) {
+            const ri = hi + di;
+            if (ri < 0 || ri >= this.hcols) continue;
+            for (let b = this.head[rj * this.hcols + ri]; b !== -1; b = this.next[b]) {
+              if (b === a) continue;
+              const dx = x[a] - x[b];
+              const dy = y[a] - y[b];
+              const d = Math.hypot(dx, dy);
+              if (d > 1 || d < 1e-6) continue;
+              const w = params.repel * Math.exp((D - d) / REPEL_RANGE);
+              rx += (w * dx) / d;
+              ry += (w * dy) / d;
+            }
+          }
+        }
+        const nx = ex + rx;
+        const ny = ey + ry;
+        const nl = Math.hypot(nx, ny);
+        // never turn people round: the field direction keeps the lead
+        if (nl > 1e-6 && (nx * ex + ny * ey) / nl > -0.2) {
+          ex = nx / nl;
+          ey = ny / nl;
+        }
+      }
+      let gap = Infinity;
       for (let dj = -1; dj <= 1; dj++) {
         const rj = hj + dj;
         if (rj < 0 || rj >= this.hrows) continue;
@@ -299,7 +342,7 @@ export class Sim {
           const ri = hi + di;
           if (ri < 0 || ri >= this.hcols) continue;
           for (let b = this.head[rj * this.hcols + ri]; b !== -1; b = this.next[b]) {
-            if (b === a) continue;
+            if (b === a || da[b] >= da[a]) continue;
             const dx = x[b] - x[a];
             const dy = y[b] - y[a];
             const along = dx * ex + dy * ey;
@@ -311,7 +354,7 @@ export class Sim {
           }
         }
       }
-      const speed = Math.max(MIN_SPEED, Math.min(v0[a], (gap - D) / HEADWAY));
+      const speed = Math.max(MIN_SPEED, Math.min(v0[a], (gap - D) / params.headway));
       const k = dt / TAU;
       vx[a] += (ex * speed - vx[a]) * k;
       vy[a] += (ey * speed - vy[a]) * k;
@@ -332,13 +375,6 @@ export class Sim {
       y[a] += vy[a] * dt;
     }
     const D2 = D * D;
-    const g0 = this.grid;
-    const da = this.distNow;
-    for (let a = 0; a < n; a++) {
-      if (state[a] !== State.Active) continue;
-      const k = cellIndexAt(g0, px[a], py[a]);
-      da[a] = k >= 0 ? this.field.dist[k] : 1e9;
-    }
     for (let it = 0; it < 3; it++) {
       for (let a = 0; a < n; a++) {
         if (state[a] !== State.Active) continue;

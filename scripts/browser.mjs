@@ -17,10 +17,10 @@ function findChromium() {
   return undefined; // fall back to playwright's own lookup
 }
 
-export function launch({ headless = true } = {}) {
+export function launch({ headless = true, scale = 0 } = {}) {
   return chromium.launch({
     headless,
     executablePath: findChromium(),
-    args: ['--use-mock-keychain', '--password-store=basic', '--disable-features=Translate,MediaRouter'],
+    args: ['--use-mock-keychain', '--password-store=basic', '--disable-features=Translate,MediaRouter', ...(scale ? [`--force-device-scale-factor=${scale}`] : [])],
   });
 }

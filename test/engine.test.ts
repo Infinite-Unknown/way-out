@@ -28,15 +28,15 @@ describe('walking', () => {
 });
 
 describe('door flow against published figures', () => {
-  // SFPE Handbook / Gwynne & Rosenbaum: maximum specific flow through a doorway is about
-  // 1.3 people per second per metre of effective width; measured values range about 1.0 to 1.6.
-  for (const width of [1.0, 1.5, 2.0]) {
-    test(`a ${width} m door passes 1.0 to 1.6 people/s per metre`, () => {
+  // Fire-safety design guides (SFPE Handbook) use a maximum specific flow of about 1.3 people per
+  // second per metre of door width. The model must land between 1.1 and 1.5 for ordinary doors.
+  for (const width of [0.75, 1.0, 1.5, 2.0]) {
+    test(`a ${width} m door passes 1.1 to 1.5 people/s per metre`, () => {
       for (const seed of [1, 2, 3]) {
         const m = measureFlow(doorRoom(width, 150), seed);
         expect(m.res.finished).toBe(true);
-        expect(m.specific).toBeGreaterThan(1.0);
-        expect(m.specific).toBeLessThan(1.6);
+        expect(m.specific).toBeGreaterThan(1.1);
+        expect(m.specific).toBeLessThan(1.5);
       }
     });
   }
