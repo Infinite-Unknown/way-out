@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F3F0E8" />
+    <meta name="description" content="Way Out: a fire-drill simulator for any hall. Sketch the room, fill it with people, see how long it takes to empty and where they jam." />
+    <title>Way Out - fire-drill simulator for any hall</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="app" id="app" data-mode="edit">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Way Out home">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="1" y="1" width="30" height="30" rx="6" fill="var(--exit)" />
+            <path d="M9 25V7h10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M9 25h4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M16 16h9m-3.5-3.8L25.3 16l-3.8 3.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-name">Way Out</span>
+        </a>
+        <div class="room-picker">
+          <label for="template" class="visually-hidden">Room</label>
+          <select id="template" class="select"></select>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-share" class="btn ghost" type="button"><i data-lucide="link"></i><span>Copy link</span></button>
+          <button id="btn-plan" class="btn ghost" type="button" aria-pressed="false"><i data-lucide="map"></i><span>Drill plan</span></button>
+        </div>
+      </header>
+
+      <nav class="tools" id="tools" aria-label="Edit tools">
+        <button class="tool" data-tool="select" aria-pressed="true" title="Select and move (V)"><i data-lucide="mouse-pointer-2"></i><span>Select</span></button>
+        <button class="tool" data-tool="wall" aria-pressed="false" title="Draw a wall (W)"><i data-lucide="brick-wall"></i><span>Wall</span></button>
+        <button class="tool" data-tool="door" aria-pressed="false" title="Add a door to a wall (D)"><i data-lucide="door-open"></i><span>Door</span></button>
+        <button class="tool" data-tool="block" aria-pressed="false" title="Draw chairs, tables or a stage (O)"><i data-lucide="armchair"></i><span>Furniture</span></button>
+        <button class="tool" data-tool="crowd" aria-pressed="false" title="Paint where people are (P)"><i data-lucide="users"></i><span>People</span></button>
+        <button class="tool" data-tool="erase" aria-pressed="false" title="Erase (E)"><i data-lucide="eraser"></i><span>Erase</span></button>
+        <span class="tools-sep" aria-hidden="true"></span>
+        <button class="tool" id="btn-undo" title="Undo (Cmd/Ctrl+Z)"><i data-lucide="undo-2"></i><span>Undo</span></button>
+        <button class="tool" id="btn-redo" title="Redo (Shift+Cmd/Ctrl+Z)"><i data-lucide="redo-2"></i><span>Redo</span></button>
+      </nav>
+
+      <main class="stage" id="stage">
+        <div class="plans" id="plans">
+          <figure class="plan" id="plan-a">
+            <figcaption class="plan-head">
+              <span class="plan-tag" id="tag-a">Now</span>
+              <span class="plan-clock" id="clock-a"></span>
+            </figcaption>
+            <div class="plan-canvas"><canvas aria-label="Floor plan"></canvas></div>
+          </figure>
+          <div class="delta" id="delta" hidden>
+            <span class="delta-value" id="delta-value">0:00</span>
+            <span class="delta-label" id="delta-label">faster</span>
+          </div>
+          <figure class="plan" id="plan-b" hidden>
+            <figcaption class="plan-head">
+              <span class="plan-tag plan-tag-b">With your change</span>
+              <span class="plan-clock" id="clock-b"></span>
+            </figcaption>
+            <div class="plan-canvas"><canvas aria-label="Floor plan with your change"></canvas></div>
+          </figure>
+        </div>
+        <p class="hint" id="hint" aria-live="polite"></p>
+      </main>
+
+      <aside class="panel" id="panel">
+        <section class="hero" aria-live="polite">
+          <p class="hero-label" id="hero-label">Time to empty the room</p>
+          <output class="clock" id="clock">-:--</output>
+          <p class="hero-sub" id="hero-sub"></p>
+        </section>
+
+        <div class="actions">
+          <button id="btn-primary" class="btn primary" type="button"><i data-lucide="play"></i><span>Run evacuation</span></button>
+          <div class="actions-row">
+            <button id="btn-secondary" class="btn quiet" type="button" hidden><i data-lucide="rotate-ccw"></i><span>Edit room</span></button>
+            <div class="speed" id="speed" role="radiogroup" aria-label="Playback speed">
+              <button role="radio" data-speed="1" aria-checked="false">1x</button>
+              <button role="radio" data-speed="4" aria-checked="true">4x</button>
+              <button role="radio" data-speed="10" aria-checked="false">10x</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="stats" id="stats" hidden></section>
+        <section class="exits" id="exits" aria-label="Exits"></section>
+        <section class="inspector" id="inspector" hidden></section>
+
+        <details class="room" id="room">
+          <summary>Room and people</summary>
+          <div class="room-grid">
+            <label class="field"><span>Width (m)</span><input id="room-w" type="number" min="4" max="60" step="0.5" /></label>
+            <label class="field"><span>Depth (m)</span><input id="room-h" type="number" min="4" max="60" step="0.5" /></label>
+            <label class="field field-wide"><span>Slow walkers <output id="slow-out">0%</output></span><input id="room-slow" type="range" min="0" max="0.5" step="0.05" /></label>
+          </div>
+          <p class="note">Slow walkers move at about 0.7 m/s: young children, older people, anyone on crutches.</p>
+        </details>
+
+        <p class="disclaimer">Planning aid, not a certified fire-safety assessment. It models walking to the exits, not smoke, stairs or panic. <a href="#method" id="link-method">How it works</a></p>
+      </aside>
+    </div>
+
+    <dialog class="method" id="method">
+      <form method="dialog">
+        <h2>How Way Out works</h2>
+        <p>Every person is a 40 cm disc. They walk the shortest route to an open exit, at their own pace (about 1.34 m/s on average), and keep a short time gap to whoever is in front of them, so queues form at doors and aisles on their own.</p>
+        <p>Checked against published door-flow figures: a doorway in this model passes 1.2 to 1.4 people per second per metre of clear width. Fire-engineering handbooks put the maximum at about 1.3.</p>
+        <p>Every run uses the same random seed, so the same room always gives the same time and a before-and-after comparison is fair.</p>
+        <p><strong>Not modelled:</strong> smoke, stairs, alarms, the minute or two before people start moving, and panic. Use it to compare layouts and plan drills, not to certify a building.</p>
+        <button class="btn primary" value="close">Got it</button>
+      </form>
+    </dialog>
+
+    <div class="print-sheet" id="print-sheet"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

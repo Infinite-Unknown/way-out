@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.1",
     "typescript": "^7.0.2",
     "vite": "^6.4.6",
     "vitest": "^3.2.7"
