@@ -124,6 +124,16 @@ const W = (p, fn, arg) => p.evaluate(fn, arg);
     `${r2.trapped} trapped`,
   );
   await p.screenshot({ path: `${shots}/07-trapped.png` });
+  await p.click('#btn-secondary'); // Edit room
+  await p.click('#room summary');
+  await p.fill('#room-w', '18');
+  await p.press('#room-w', 'Enter');
+  await p.$eval('#room-slow', (el) => {
+    el.value = '0.3';
+    el.dispatchEvent(new Event('change'));
+  });
+  const L5 = await W(p, () => window.wayout.layout('A'));
+  check('room width and slow-walker share can be changed', L5.width === 18 && Math.abs(L5.slowShare - 0.3) < 1e-9 && L5.doors[0].y === L5.height);
   const before = await W(p, () => JSON.stringify(window.wayout.layout('A')));
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await p.click('#btn-share');

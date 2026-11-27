@@ -52,7 +52,7 @@ Schools, community halls and places of worship fill rooms with people every week
 - A room with every exit locked reports everyone trapped instead of running forever; people behind a wall with no opening are reported trapped while the rest still leave; an inside door lets them through.
 - Every template empties completely, and unlocking its locked exit makes it faster.
 
-`scripts/e2e.mjs` drives the built app in a real browser (17 checks): the hall run, try a change, unlock the side door by double-click, run both, the delta chip, the drill plan, printing, drawing a room from blank, undo and redo, trapped people, the share link, no sideways scrolling at 375 px and no console errors.
+`scripts/e2e.mjs` drives the built app in a real browser (18 checks): the hall run, try a change, unlock the side door by double-click, run both, the delta chip, the drill plan, printing, drawing a room from blank, undo and redo, trapped people, room size and slow walkers, the share link, no sideways scrolling at 375 px and no console errors.
 
 ## Run it
 

@@ -93,6 +93,16 @@ describe('model behaviour', () => {
     expect(r.finished).toBe(true);
   });
 
+  test('a room with slow walkers takes longer to empty', () => {
+    const base = new Sim(doorRoom(1.5, 80), { seed: 4 });
+    base.runToEnd();
+    const slowLayout = doorRoom(1.5, 80);
+    slowLayout.slowShare = 0.5;
+    const slow = new Sim(slowLayout, { seed: 4 });
+    slow.runToEnd();
+    expect(slow.results().clearance!).toBeGreaterThan(base.results().clearance!);
+  });
+
   test('every template empties completely and unlocking its locked exit makes it faster', () => {
     for (const t of TEMPLATES) {
       const before = new Sim(t.build(), { seed: 1 });
