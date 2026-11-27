@@ -74,10 +74,11 @@ function wordAt(id, phrase) {
   return 0.08 + (VOD[id] - 0.25) * (i / text.length);
 }
 
-// ---------- fixed rects for the side-by-side compare layout (from the logged plan rects)
-const roomsBoth = { x: 112, y: 330, w: 935, h: 300 };
-const roomA = { x: 158, y: 358, w: 354, h: 236 };
-const roomB = { x: 645, y: 358, w: 354, h: 236 };
+// ---------- rects for the side-by-side compare layout (the room walls, logged during the recording)
+const pad = (r, px, py = px) => ({ x: r.x - px, y: r.y - py, w: r.w + 2 * px, h: r.h + 2 * py });
+const roomA = R('compare-result', 'roomA');
+const roomB = R('compare-result', 'roomB');
+const roomsBoth = pad(union(roomA, roomB), 46, 28);
 const editRoom = R('edit', 'room');
 
 // ---------- shots
@@ -118,7 +119,7 @@ function srcToShot(s, src) {
   });
   const w = (p) => 0.4 + wordAt('hook', p);
   s.cam = [
-    { t: 0, r: union(roomsBoth, { x: 500, y: 140, w: 160, h: 80 }) },
+    { t: 0, r: roomsBoth },
     { t: 5.2, r: union(R('compare-result', 'delta'), roomsBoth), d: 1.0 },
   ];
   s.call = [
@@ -233,7 +234,7 @@ shot({ name: 'title', card: 'title', dur: 3.2, fadeIn: 0.35 });
   s.cam = [
     { t: 0, r: union(R('result', 'primary'), editRoom) },
     { t: 2.6, r: null, d: 0.8 },
-    { t: w('Double-click') - 0.2, r: union(R('unlock', 'sign'), { x: 860, y: 400, w: 200, h: 180 }), d: 1.0 },
+    { t: w('Double-click') - 0.2, r: pad(R('unlock', 'sign'), 110, 90), d: 1.0 },
     { t: dbl + 1.2, r: null, d: 1.0 },
   ];
   s.call = [
@@ -257,9 +258,9 @@ shot({ name: 'title', card: 'title', dur: 3.2, fadeIn: 0.35 });
   const w = (p) => 0.3 + wordAt('compare', p);
   s.cam = [
     { t: 0, r: roomsBoth },
-    { t: 0.2, r: union(R('compare-running', 'rightB'), { x: 820, y: 330, w: 240, h: 300 }), d: 1.0 },
+    { t: 0.2, r: pad(R('compare-running', 'rightB'), 50, 40), d: 1.0 },
     { t: w('The hall is empty') - 0.3, r: R('compare-result', 'planB'), d: 0.9 },
-    { t: w('Forty-nine') - 0.4, r: union(R('compare-result', 'delta'), { x: 440, y: 300, w: 280, h: 120 }), d: 0.9 },
+    { t: w('Forty-nine') - 0.4, r: pad(R('compare-result', 'delta'), 140, 90), d: 0.9 },
   ];
   s.call = [
     { t0: w('With the side door'), t1: w('The hall is empty') - 0.2, kind: 'ring', r: R('compare-running', 'rightB'), colour: AMBER, label: 'Leaves by Exit C', place: 'left' },
@@ -280,7 +281,7 @@ shot({ name: 'title', card: 'title', dur: 3.2, fadeIn: 0.35 });
   s.cam = [
     { t: 0, r: null },
     { t: w('Each colour') - 0.4, r: R('plan-done', 'planB'), d: 1.0 },
-    { t: w('with arrows') - 0.2, r: union(R('plan-done', 'zoneArrows'), { x: 760, y: 360, w: 300, h: 260 }), d: 1.0 },
+    { t: w('with arrows') - 0.2, r: pad(R('plan-done', 'zoneArrows'), 40, 40), d: 1.0 },
   ];
   s.call = [
     { t0: 0.6, t1: 1.6, kind: 'ring', r: { x: 1299, y: 12, w: 117, h: 40 }, colour: GREEN },

@@ -185,6 +185,8 @@ await mark('compare-result', {
   clockB: '#clock-b',
   exitRowC: '#exits li:nth-child(3)',
   plans: '#plans',
+  roomA: appRect('A', 'room'),
+  roomB: appRect('B', 'room'),
 });
 await wait(4500);
 
