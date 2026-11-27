@@ -246,6 +246,7 @@ function setMode(m: Mode) {
   $('plan-b').hidden = !m.startsWith('compare');
   if (!isEditable()) selection = null;
   requestAnimationFrame(() => {
+    sizeCompare();
     viewA.resize();
     viewB.resize();
   });
@@ -354,6 +355,9 @@ function spotText(r: Results, l: Layout): string {
   return v === 'middle' && hz === 'centre' ? 'Centre of the room' : `${v} ${hz} of the plan`.replace(/^./, (c) => c.toUpperCase());
 }
 
+/** placeholder for a time that has not been measured yet (never a fake 0:00) */
+const PENDING = '-:--';
+
 function setButton(btn: HTMLElement, icon: string, label: string) {
   btn.innerHTML = `<i data-lucide="${icon}"></i><span>${label}</span>`;
 }
@@ -379,7 +383,7 @@ function render() {
 
   if (showPlan) {
     label.textContent = 'Drill plan';
-    clock.textContent = fmtTime(activeRes?.clearance ?? null);
+    clock.textContent = activeRes?.clearance == null ? PENDING : fmtTime(activeRes.clearance);
     if (activeRes?.clearance == null) clock.classList.add('is-pending');
     sub.textContent = 'Each colour is the part of the room that should leave by that exit.';
     setButton(primary, 'printer', 'Print drill plan');
@@ -387,7 +391,7 @@ function render() {
     stats.hidden = true;
   } else if (mode === 'edit') {
     label.textContent = 'Time to empty the room';
-    clock.textContent = '0:00';
+    clock.textContent = PENDING;
     clock.classList.add('is-pending');
     sub.textContent = describeLayout(layoutA, simA);
     setButton(primary, 'play', 'Run evacuation');
@@ -635,10 +639,12 @@ const HINTS: Record<Tool, string> = {
   erase: 'Click anything to remove it.',
 };
 
+const EMPTY_HINT = 'Nobody in the room yet. Pick People (P) and drag over the floor where they will be, then run.';
+
 function renderHint() {
   let t = '';
   if (showPlan) t = 'Drill plan: arrows show the walking route people should take.';
-  else if (mode === 'edit') t = HINTS[tool];
+  else if (mode === 'edit') t = simA.n === 0 && tool === 'select' ? EMPTY_HINT : HINTS[tool];
   else if (mode === 'compare-edit') t = `Change the plan on the right. ${HINTS[tool]}`;
   else if (mode === 'running' || mode === 'compare-running') t = `Playing at ${speed}x speed. Amber and red show where people are packed tight.`;
   else if (mode === 'result' || mode === 'compare-result') {
@@ -1158,10 +1164,32 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
+/** side by side on wide screens: each card hugs its plan, so the pair and the saving read as one group */
+const wide = window.matchMedia('(min-width: 901px)');
+function sizeCompare() {
+  const boxes = [$('plan-a'), $('plan-b')].map((p) => p.querySelector<HTMLElement>('.plan-canvas')!);
+  if (!(mode.startsWith('compare') && wide.matches)) {
+    boxes.forEach((b) => (b.style.height = ''));
+    return;
+  }
+  const plans = $('plans');
+  const head = $('plan-a').querySelector<HTMLElement>('.plan-head')!.offsetHeight;
+  const delta = $('delta').offsetHeight;
+  const gap = parseFloat(getComputedStyle(plans).rowGap) || 0;
+  const avail = plans.clientHeight - delta - gap - head - 2;
+  const w = boxes[0].clientWidth;
+  const ideal = Math.max(viewA.idealHeight(w), layoutB ? viewB.idealHeight(w) : 0);
+  const h = `${Math.round(Math.max(160, Math.min(avail, ideal)))}px`;
+  boxes.forEach((b) => {
+    if (b.style.height !== h) b.style.height = h;
+  });
+}
 const ro = new ResizeObserver(() => {
+  sizeCompare();
   viewA.resize();
   viewB.resize();
 });
+ro.observe($('plans'));
 ro.observe($('plan-a'));
 ro.observe($('plan-b'));
 

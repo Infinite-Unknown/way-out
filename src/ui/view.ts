@@ -103,6 +103,20 @@ export class PlanView {
     this.fit();
   }
 
+  /** canvas height (css px) at which the plan fills the given width; same margins as fit() */
+  idealHeight(cssW: number): number {
+    if (!this.layout) return 0;
+    const L = this.layout;
+    const sides = new Set(L.doors.map((d) => doorSide(L, d)));
+    const l = sides.has('left') ? 2.6 : 0.6;
+    const r = sides.has('right') ? 2.6 : 0.6;
+    const t = sides.has('top') ? 1.5 : 0.6;
+    const b = (sides.has('bottom') ? 1.5 : 0.6) + 0.9;
+    const pad = 20;
+    const s = (cssW - 2 * pad) / (L.width + l + r);
+    return (L.height + t + b) * s + 2 * pad;
+  }
+
   private fit() {
     if (!this.layout) return;
     const pad = Math.max(20, Math.min(this.cssW, this.cssH) * 0.05);

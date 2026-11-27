@@ -429,17 +429,11 @@ a {
 }
 
 .delta {
-  position: absolute;
-  left: 50%;
-  top: 64px;
-  transform: translate(-50%, 0);
-  z-index: 3;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: var(--s3) var(--s4);
-  min-width: 120px;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s5);
   border-radius: var(--r-panel);
   background: var(--exit);
   color: var(--exit-ink);
@@ -453,21 +447,53 @@ a {
 .delta[hidden] {
   display: flex;
   opacity: 0;
-  transform: translate(-50%, 8px) scale(0.92);
+  transform: translateY(8px) scale(0.92);
 }
 
 .delta.is-worse {
   background: var(--danger);
+  box-shadow: 0 12px 32px -12px rgba(110, 22, 16, 0.55);
 }
 
 .delta-value {
-  font: 700 34px/1 var(--font-sign);
+  font: 700 44px/1 var(--font-sign);
   letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 .delta-label {
-  font: 600 13px/1.2 var(--font-ui);
-  opacity: 0.92;
+  font: 600 16px/1.2 var(--font-ui);
+  opacity: 0.94;
+}
+
+/* single plan: the saving chip is not part of the layout */
+.app:not([data-compare='true']) .delta {
+  display: none;
+}
+
+/* side by side (wide screens): the saving sits on its own row above both plans, the cards hug
+   their plans and the group is centred, so the eye goes saving -> now -> with your change.
+   The row is reserved while the chip is hidden, so nothing moves when it lands. */
+@media (min-width: 901px) {
+  .app[data-compare='true'] .plans {
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: var(--s4);
+  }
+  .app[data-compare='true'] #plan-a {
+    grid-area: 2 / 1;
+  }
+  .app[data-compare='true'] #plan-b {
+    grid-area: 2 / 2;
+  }
+  .app[data-compare='true'] .delta {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: center;
+    min-width: 200px;
+  }
+  .app[data-compare='true'] .plan-canvas {
+    flex: none;
+  }
 }
 
 .hint {
@@ -555,6 +581,15 @@ a {
   padding: 3px;
   border-radius: var(--r-control);
   background: var(--rule-2);
+}
+
+.speed-label {
+  align-self: center;
+  padding: 0 var(--s2) 0 var(--s2);
+  font: 600 12px/1 var(--font-sign);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 
 .speed button {
