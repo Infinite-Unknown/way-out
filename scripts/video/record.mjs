@@ -4,6 +4,7 @@
 // Usage: npx vite preview --port 4173, then: node scripts/video/record.mjs [http://localhost:4173/]
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { launch } from '../browser.mjs';
 
 const url = process.argv[2] || 'http://localhost:4173/';
@@ -194,12 +195,12 @@ await wait(4200);
 await mark('plan-done', { planB: '#plan-b', exits: '#exits', primary: '#btn-primary', zoneArrows: worldRect('B', 18, 3, 6, 12) });
 await page.evaluate(() => (window.print = () => {}));
 await click('#btn-primary', 800);
-await wait(400);
-await page.emulateMedia({ media: 'print' });
-await mark('print', { sheet: '#print-sheet', table: '#print-sheet table', time: '.ps-time', img: '#print-sheet img' });
-await wait(3800);
-await page.emulateMedia({ media: 'screen' });
-await wait(300);
+await mark('print');
+await wait(600);
+// the real printed page, from the browser's own print engine
+await page.pdf({ path: join(rawDir, 'print.pdf'), format: 'A4', landscape: true, printBackground: true });
+execFileSync('pdftoppm', ['-png', '-r', '220', '-singlefile', join(rawDir, 'print.pdf'), join(rawDir, 'print')]);
+await wait(1500);
 
 // draw a room from blank
 await click('#btn-secondary', 700); // back to simulation

@@ -431,7 +431,7 @@ a {
 .delta {
   position: absolute;
   left: 50%;
-  bottom: var(--s6);
+  top: 64px;
   transform: translate(-50%, 0);
   z-index: 3;
   display: flex;

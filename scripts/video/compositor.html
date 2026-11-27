@@ -1,0 +1,412 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Barlow';
+        font-weight: 500;
+        src: url('/fonts/barlow-latin-500-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Barlow';
+        font-weight: 600;
+        src: url('/fonts/barlow-latin-600-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Barlow Condensed';
+        font-weight: 700;
+        src: url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Barlow Condensed';
+        font-weight: 600;
+        src: url('/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+      }
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c" width="1920" height="1080"></canvas>
+    <script>
+      // Draws one output frame of the demo video from a state object built by edit.mjs.
+      const OW = 1920;
+      const OH = 1080;
+      const C = {
+        paper: '#F3F0E8',
+        sheet: '#FBFAF6',
+        ink: '#16191C',
+        ink2: '#4A4F55',
+        exit: '#0B7A43',
+        danger: '#C8281E',
+        warn: '#E8A317',
+      };
+      const canvas = document.getElementById('c');
+      const ctx = canvas.getContext('2d');
+      const cache = new Map();
+      let printImg = null;
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const easeOut = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+
+      async function img(url) {
+        if (cache.has(url)) return cache.get(url);
+        const blob = await (await fetch(url)).blob();
+        const bmp = await createImageBitmap(blob);
+        cache.set(url, bmp);
+        if (cache.size > 6) {
+          const first = cache.keys().next().value;
+          cache.get(first).close?.();
+          cache.delete(first);
+        }
+        return bmp;
+      }
+
+      function rr(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
+      }
+
+      function mark(cx, cy, size, alpha = 1) {
+        // brand mark: green tile with a door frame and an arrow
+        const s = size / 32;
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        ctx.translate(cx - size / 2, cy - size / 2);
+        ctx.scale(s, s);
+        ctx.fillStyle = C.exit;
+        rr(1, 1, 30, 30, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(9, 25);
+        ctx.lineTo(9, 7);
+        ctx.lineTo(19, 7);
+        ctx.moveTo(9, 25);
+        ctx.lineTo(13, 25);
+        ctx.moveTo(16, 16);
+        ctx.lineTo(25, 16);
+        ctx.moveTo(21.5, 12.2);
+        ctx.lineTo(25.3, 16);
+        ctx.lineTo(21.5, 19.8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function text(str, x, y, font, colour, align = 'center', alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        ctx.font = font;
+        ctx.fillStyle = colour;
+        ctx.textAlign = align;
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(str, x, y);
+        ctx.restore();
+      }
+
+      function drawTitle(t, dur) {
+        ctx.fillStyle = C.paper;
+        ctx.fillRect(0, 0, OW, OH);
+        const a1 = easeOut(t / 0.5);
+        const a2 = easeOut((t - 0.2) / 0.5);
+        const a3 = easeOut((t - 0.45) / 0.5);
+        const cx = OW / 2;
+        mark(cx, 360 + (1 - a1) * 16, 132, a1);
+        text('Way Out', cx, 590 + (1 - a2) * 18, '700 150px "Barlow Condensed"', C.ink, 'center', a2);
+        text('A fire-drill simulator for any hall', cx, 668 + (1 - a3) * 14, '500 46px Barlow', C.ink2, 'center', a3);
+        // green threshold line draws on, like the exit bar on the plan
+        const p = easeOut((t - 0.6) / 0.7);
+        ctx.strokeStyle = C.exit;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - 140 * p, 728);
+        ctx.lineTo(cx + 140 * p, 728);
+        if (p > 0) ctx.stroke();
+      }
+
+      function drawEnd(t, dur) {
+        ctx.fillStyle = C.paper;
+        ctx.fillRect(0, 0, OW, OH);
+        const a = (d) => easeOut((t - d) / 0.5);
+        const cx = OW / 2;
+        mark(cx, 250 + (1 - a(0)) * 14, 112, a(0));
+        text('Way Out', cx, 440 + (1 - a(0.12)) * 16, '700 128px "Barlow Condensed"', C.ink, 'center', a(0.12));
+        text('Sketch the room. Run the drill. Unlock the door that matters.', cx, 520, '500 42px Barlow', C.ink2, 'center', a(0.3));
+        const chips = ['Free and open source', 'Runs in any browser', 'No account'];
+        ctx.font = '600 30px Barlow';
+        const pad = 28;
+        const widths = chips.map((c) => ctx.measureText(c).width + pad * 2);
+        const gap = 20;
+        let x = cx - (widths.reduce((p, q) => p + q, 0) + gap * (chips.length - 1)) / 2;
+        chips.forEach((c, i) => {
+          const al = a(0.45 + i * 0.08);
+          ctx.save();
+          ctx.globalAlpha = al;
+          rr(x, 590, widths[i], 64, 32);
+          ctx.fillStyle = '#DCEFE3';
+          ctx.fill();
+          ctx.restore();
+          text(c, x + widths[i] / 2, 632, '600 30px Barlow', '#086035', 'center', al);
+          x += widths[i] + gap;
+        });
+        text('Planning aid, not a certified fire-safety assessment.', cx, 800, '500 30px Barlow', C.ink2, 'center', a(0.8));
+        text('Built for Code for Change 2026', cx, 852, '500 26px Barlow', '#686D74', 'center', a(0.9));
+      }
+
+      function drawPrint(t, dur) {
+        ctx.fillStyle = C.paper;
+        ctx.fillRect(0, 0, OW, OH);
+        if (!printImg) return;
+        const z = 1 + 0.05 * clamp01(t / dur);
+        const w = 1500 * z;
+        const h = (w * printImg.height) / printImg.width;
+        const x = (OW - w) / 2;
+        const y = (OH - h) / 2 + 10;
+        const a = easeOut(t / 0.35);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.shadowColor = 'rgba(22,25,28,0.22)';
+        ctx.shadowBlur = 48;
+        ctx.shadowOffsetY = 18;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x, y + (1 - a) * 20, w, h);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.drawImage(printImg, x, y + (1 - a) * 20, w, h);
+        ctx.restore();
+      }
+
+      function drawFrame(bmp, cam) {
+        ctx.fillStyle = C.paper;
+        ctx.fillRect(0, 0, OW, OH);
+        // cam is the visible CSS-px rect of the 1440x900 page; frames are 2x
+        const s = OW / cam.w;
+        const sx = cam.x * 2;
+        const sy = cam.y * 2;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bmp, 0, 0, bmp.width, bmp.height, -cam.x * s, -cam.y * s, (bmp.width / 2) * s, (bmp.height / 2) * s);
+        void sx;
+        void sy;
+      }
+
+      function spotlight(r, alpha) {
+        const off = new OffscreenCanvas(OW, OH);
+        const o = off.getContext('2d');
+        o.fillStyle = `rgba(16,18,20,${0.58 * alpha})`;
+        o.fillRect(0, 0, OW, OH);
+        o.globalCompositeOperation = 'destination-out';
+        o.filter = 'blur(18px)';
+        o.beginPath();
+        o.roundRect(r.x - 14, r.y - 14, r.w + 28, r.h + 28, 18);
+        o.fill();
+        ctx.drawImage(off, 0, 0);
+      }
+
+      function ring(r, colour, p, alpha, pulse = 0) {
+        const pad = 10 + pulse * 6;
+        const x = r.x - pad;
+        const y = r.y - pad;
+        const w = r.w + pad * 2;
+        const h = r.h + pad * 2;
+        const per = 2 * (w + h);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = 5;
+        ctx.setLineDash([per * p, per]);
+        rr(x, y, w, h, 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function label(r, str, colour, alpha, place) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '600 32px Barlow';
+        const tw = ctx.measureText(str).width;
+        const w = tw + 44;
+        const h = 58;
+        let lx = Math.min(OW - w - 40, Math.max(40, r.x + r.w / 2 - w / 2));
+        let ly;
+        // keep labels on screen and clear of the caption band at the bottom
+        const TOP = 24;
+        const BOTTOM = OH - 190;
+        const above = r.y - h - 46;
+        const below = r.y + r.h + 46;
+        const fitsAbove = above >= TOP;
+        const fitsBelow = below + h <= BOTTOM;
+        let inside = false;
+        if (place === 'below') ly = fitsBelow ? below : fitsAbove ? above : ((inside = true), Math.max(TOP, r.y + 24));
+        else ly = fitsAbove ? above : fitsBelow ? below : ((inside = true), Math.max(TOP, r.y + 24));
+        if (place === 'left') {
+          lx = Math.max(40, r.x - w - 70);
+          ly = r.y + r.h / 2 - h / 2;
+        }
+        if (place === 'right') {
+          lx = Math.min(OW - w - 40, r.x + r.w + 70);
+          ly = r.y + r.h / 2 - h / 2;
+        }
+        // leader line
+        const ax = Math.max(r.x, Math.min(r.x + r.w, lx + w / 2));
+        const ay = ly > r.y ? r.y + r.h + 12 : r.y - 12;
+        let bx = lx + w / 2;
+        let by = ly > r.y ? ly : ly + h;
+        let sx = ax;
+        let sy = ay;
+        if (place === 'left' || place === 'right') {
+          sx = place === 'left' ? r.x - 12 : r.x + r.w + 12;
+          sy = r.y + r.h / 2;
+          bx = place === 'left' ? lx + w : lx;
+          by = ly + h / 2;
+        }
+        if (!inside) {
+          ctx.strokeStyle = colour;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+          ctx.fillStyle = colour;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        rr(lx, ly, w, h, 12);
+        ctx.fillStyle = colour;
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(str, lx + w / 2, ly + h / 2 + 1);
+        ctx.restore();
+      }
+
+      function cursor(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(1.5, 1.5);
+        ctx.shadowColor = 'rgba(0,0,0,0.3)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 22);
+        ctx.lineTo(5.5, 17);
+        ctx.lineTo(9.5, 26);
+        ctx.lineTo(13, 24.5);
+        ctx.lineTo(9, 15.5);
+        ctx.lineTo(16, 15.5);
+        ctx.closePath();
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = C.ink;
+        ctx.lineWidth = 1.6;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function ripple(x, y, p) {
+        ctx.save();
+        ctx.globalAlpha = 1 - p;
+        ctx.strokeStyle = C.exit;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(x, y, 12 + 38 * easeOut(p), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function caption(str, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '600 34px Barlow';
+        const maxW = 1480;
+        const words = str.split(' ');
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          const t = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(t).width > maxW && cur) {
+            lines.push(cur);
+            cur = w;
+          } else cur = t;
+        }
+        if (cur) lines.push(cur);
+        const lh = 46;
+        const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 56;
+        const h = lines.length * lh + 30;
+        const x = (OW - w) / 2;
+        const y = OH - 56 - h;
+        rr(x, y, w, h, 14);
+        ctx.fillStyle = 'rgba(22,25,28,0.86)';
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        lines.forEach((l, i) => ctx.fillText(l, OW / 2, y + 15 + lh / 2 + i * lh + 1));
+        ctx.restore();
+      }
+
+      function chip(str) {
+        ctx.save();
+        ctx.font = '600 28px "Barlow Condensed"';
+        const w = ctx.measureText(str).width + 40;
+        rr(40, 40, w, 52, 10);
+        ctx.fillStyle = 'rgba(22,25,28,0.86)';
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(str, 40 + w / 2, 67);
+        ctx.restore();
+      }
+
+      window.setPrint = async (url) => {
+        printImg = await img(url);
+        cache.delete(url);
+      };
+
+      window.render = async (st) => {
+        if (st.card === 'title') drawTitle(st.t, st.dur);
+        else if (st.card === 'end') drawEnd(st.t, st.dur);
+        else if (st.card === 'print') drawPrint(st.t, st.dur);
+        else {
+          const bmp = await img(st.frame);
+          drawFrame(bmp, st.cam);
+        }
+        for (const o of st.overlays || []) {
+          if (o.kind === 'spot') spotlight(o.r, o.alpha);
+        }
+        for (const o of st.overlays || []) {
+          if (o.kind === 'ring' || o.kind === 'spot' || o.kind === 'pulse') ring(o.r, o.colour, o.p, o.alpha, o.pulse || 0);
+          if (o.label) label(o.r, o.label, o.colour, o.alpha, o.place);
+        }
+        if (st.cursor) {
+          for (const r of st.cursor.ripples) ripple(r.x, r.y, r.p);
+          cursor(st.cursor.x, st.cursor.y);
+        }
+        if (st.chip) chip(st.chip);
+        if (st.caption) caption(st.caption.text, st.caption.alpha);
+        if (st.fade > 0) {
+          ctx.fillStyle = `rgba(243,240,232,${st.fade})`;
+          ctx.fillRect(0, 0, OW, OH);
+        }
+        return canvas.toDataURL('image/jpeg', 0.94);
+      };
+      window.ready = document.fonts.load('700 40px "Barlow Condensed"').then(() =>
+        Promise.all([document.fonts.load('600 30px Barlow'), document.fonts.load('500 30px Barlow'), document.fonts.load('600 30px "Barlow Condensed"')]),
+      );
+    </script>
+  </body>
+</html>
